@@ -44,7 +44,7 @@ Key functions:
 
 ## Git workflow
 
-All changes must be committed with a clean, descriptive message and pushed to GitHub after every task:
+**After completing every task or meaningful change, commit and push to GitHub.** Never leave work uncommitted at the end of a session. This ensures the project history is always recoverable and any change can be reverted.
 
 ```bash
 git add <files>
@@ -53,5 +53,10 @@ git commit -m "Short imperative summary
 Optional body explaining why."
 git push
 ```
+
+Commit message rules:
+- First line: short imperative phrase (e.g. `Add AI opponent with minimax`, `Fix win detection on diagonal`)
+- Keep first line under 72 characters
+- Add a blank line + body only when the why isn't obvious from the title
 
 Remote: `https://github.com/tommynaps/tictactoe`
