@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #f1f5f9;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .scoreboard {
+      display: flex;
+      gap: 2rem;
+      font-size: 1rem;
+    }
+
+    .score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 2px solid transparent;
+      transition: border-color 0.2s;
+    }
+
+    .score-box.active { border-color: #38bdf8; }
+    .score-box .label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+    .score-box .value { font-size: 1.75rem; font-weight: 700; }
+    .score-box.x .value  { color: #38bdf8; }
+    .score-box.ties .value { color: #94a3b8; }
+    .score-box.o .value  { color: #f472b6; }
+
+    .status {
+      font-size: 1.1rem;
+      color: #cbd5e1;
+      min-height: 1.5em;
+      text-align: center;
+    }
+
+    .status span { font-weight: 700; }
+    .status .x-color { color: #38bdf8; }
+    .status .o-color { color: #f472b6; }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 8px;
+    }
+
+    .cell {
+      background: #1e293b;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      font-weight: 900;
+      cursor: pointer;
+      border: 2px solid #334155;
+      transition: background 0.15s, transform 0.1s, border-color 0.15s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #273449;
+      border-color: #475569;
+      transform: scale(1.04);
+    }
+
+    .cell.taken { cursor: default; }
+    .cell.x { color: #38bdf8; }
+    .cell.o { color: #f472b6; }
+
+    .cell.winning {
+      background: #1e3a5f;
+      border-color: #38bdf8;
+      animation: pulse 0.5s ease;
+    }
+
+    .cell.winning.o {
+      background: #3b1f36;
+      border-color: #f472b6;
+    }
+
+    @keyframes pulse {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .buttons {
+      display: flex;
+      gap: 1rem;
+    }
+
+    button {
+      padding: 0.6rem 1.4rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:hover { opacity: 0.85; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-restart {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #0f172a;
+    }
+
+    .btn-reset {
+      background: #334155;
+      color: #f1f5f9;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Tic-Tac-Toe</h1>
+
+    <div class="scoreboard">
+      <div class="score-box x" id="box-x">
+        <span class="label">X</span>
+        <span class="value" id="score-x">0</span>
+      </div>
+      <div class="score-box ties">
+        <span class="label">Ties</span>
+        <span class="value" id="score-ties">0</span>
+      </div>
+      <div class="score-box o" id="box-o">
+        <span class="label">O</span>
+        <span class="value" id="score-o">0</span>
+      </div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div class="board" id="board">
+      <div class="cell" data-index="0"></div>
+      <div class="cell" data-index="1"></div>
+      <div class="cell" data-index="2"></div>
+      <div class="cell" data-index="3"></div>
+      <div class="cell" data-index="4"></div>
+      <div class="cell" data-index="5"></div>
+      <div class="cell" data-index="6"></div>
+      <div class="cell" data-index="7"></div>
+      <div class="cell" data-index="8"></div>
+    </div>
+
+    <div class="buttons">
+      <button class="btn-restart" id="btn-restart">Next Round</button>
+      <button class="btn-reset" id="btn-reset">Reset Scores</button>
+    </div>
+  </div>
+
+  <script>
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    let board = Array(9).fill(null);
+    let current = 'X';
+    let gameOver = false;
+    let scores = { X: 0, O: 0, ties: 0 };
+
+    const cells     = document.querySelectorAll('.cell');
+    const status    = document.getElementById('status');
+    const scoreX    = document.getElementById('score-x');
+    const scoreO    = document.getElementById('score-o');
+    const scoreTies = document.getElementById('score-ties');
+    const boxX      = document.getElementById('box-x');
+    const boxO      = document.getElementById('box-o');
+
+    function renderStatus(msg) { status.innerHTML = msg; }
+
+    function highlightActive() {
+      boxX.classList.toggle('active', current === 'X' && !gameOver);
+      boxO.classList.toggle('active', current === 'O' && !gameOver);
+    }
+
+    function checkWinner() {
+      for (const [a,b,c] of WINS) {
+        if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+          return { winner: board[a], line: [a,b,c] };
+        }
+      }
+      if (board.every(v => v)) return { winner: null, line: [] };
+      return null;
+    }
+
+    function handleClick(e) {
+      const idx = +e.currentTarget.dataset.index;
+      if (gameOver || board[idx]) return;
+
+      board[idx] = current;
+      const cell = cells[idx];
+      cell.textContent = current;
+      cell.classList.add('taken', current.toLowerCase());
+
+      const result = checkWinner();
+      if (result) {
+        gameOver = true;
+        if (result.winner) {
+          scores[result.winner]++;
+          result.line.forEach(i => cells[i].classList.add('winning'));
+          const cls = result.winner === 'X' ? 'x-color' : 'o-color';
+          renderStatus(`<span class="${cls}">${result.winner}</span> wins! 🎉`);
+        } else {
+          scores.ties++;
+          renderStatus(`It's a tie!`);
+        }
+        scoreX.textContent    = scores.X;
+        scoreO.textContent    = scores.O;
+        scoreTies.textContent = scores.ties;
+        boxX.classList.remove('active');
+        boxO.classList.remove('active');
+      } else {
+        current = current === 'X' ? 'O' : 'X';
+        const cls = current === 'X' ? 'x-color' : 'o-color';
+        renderStatus(`<span class="${cls}">${current}</span>'s turn`);
+        highlightActive();
+      }
+    }
+
+    function restart() {
+      board = Array(9).fill(null);
+      gameOver = false;
+      cells.forEach(c => {
+        c.textContent = '';
+        c.className = 'cell';
+      });
+      const cls = current === 'X' ? 'x-color' : 'o-color';
+      renderStatus(`<span class="${cls}">${current}</span>'s turn`);
+      highlightActive();
+    }
+
+    function resetAll() {
+      scores = { X: 0, O: 0, ties: 0 };
+      current = 'X';
+      scoreX.textContent = scoreO.textContent = scoreTies.textContent = '0';
+      restart();
+    }
+
+    cells.forEach(c => c.addEventListener('click', handleClick));
+    document.getElementById('btn-restart').addEventListener('click', restart);
+    document.getElementById('btn-reset').addEventListener('click', resetAll);
+
+    // init
+    resetAll();
+  </script>
+</body>
+</html>
